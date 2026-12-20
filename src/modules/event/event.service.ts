@@ -1,5 +1,5 @@
 import AppError from "../../utils/AppError.js";
-import { createEvent, getAllEvents, getEventById, updateEvent } from "./event.repository.js";
+import { createEvent, getAllEvents, getEventById, updateEvent, deleteEvent } from "./event.repository.js";
 
 interface CreateEventData {
   title: string;
@@ -219,4 +219,20 @@ export const updateEventService = async (
 
   // 8. Update event through repository
   return await updateEvent(id, organizerId, data);
+};
+
+
+export const deleteEventService = async (
+  id: number,
+  organizerId: number
+) => {
+  // 1. Validate event ID
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  // 2. Delete event through repository
+  await deleteEvent(id, organizerId);
+
+  return null;
 };

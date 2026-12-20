@@ -232,3 +232,78 @@ export const updateEvent = async (
     client.release();
   }
 };
+
+
+export const deleteEvent = async (
+  id: number,
+  organizerId: number
+) => {
+  const client = await pool.connect();
+
+  try {
+    // 1. Start transaction
+    await client.query("BEGIN");
+
+    // 2. Lock the event row
+    const eventResult = await client.query(
+      `SELECT *
+       FROM events
+       WHERE id = $1
+       FOR UPDATE`,
+      [id]
+    );
+
+    const event = eventResult.rows[0];
+
+    // 3. Check whether event exists
+    if (!event) {
+      throw new AppError("Event not found", 404);
+    }
+
+    // 4. Verify ownership
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(
+        "You can only delete your own events",
+        403
+      );
+    }
+
+    // 5. Check for confirmed bookings
+    const bookingResult = await client.query(
+      `SELECT COUNT(*) AS confirmed_bookings
+       FROM bookings
+       WHERE event_id = $1
+       AND status = 'confirmed'`,
+      [id]
+    );
+
+    const confirmedBookings = Number(
+      bookingResult.rows[0].confirmed_bookings
+    );
+
+    if (confirmedBookings > 0) {
+      throw new AppError(
+        "Cannot delete an event with confirmed bookings",
+        400
+      );
+    }
+
+    // 6. Delete event
+    await client.query(
+      `DELETE FROM events WHERE id = $1`,
+      [id]
+    );
+
+    // 7. Commit transaction
+    await client.query("COMMIT");
+
+    return null;
+
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+
+  } finally {
+    client.release();
+  }
+};
