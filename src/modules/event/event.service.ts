@@ -1,5 +1,5 @@
 import AppError from "../../utils/AppError.js";
-import { createEvent, getAllEvents, getEventById } from "./event.repository.js";
+import { createEvent, getAllEvents, getEventById, updateEvent } from "./event.repository.js";
 
 interface CreateEventData {
   title: string;
@@ -106,4 +106,117 @@ export const getEventByIdService = async (id: number) => {
       email: event.organizer_email,
     },
   };
+};
+
+interface UpdateEventInput {
+  title?: string;
+  description?: string;
+  category?: string;
+  date?: string;
+  location?: string;
+  total_seats?: number;
+  price?: number;
+}
+
+
+
+export const updateEventService = async (
+  id: number,
+  data: UpdateEventInput,
+  organizerId: number
+) => {
+  // 1. Validate event ID
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  // 2. Check whether at least one field was provided
+  const allowedFields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+
+  const providedFields = Object.keys(data);
+
+  if (providedFields.length === 0) {
+    throw new AppError("At least one field is required", 400);
+  }
+
+  // 3. Reject unsupported fields
+  if (providedFields.some(
+    (field) => !allowedFields.includes(field)
+  )) {
+    throw new AppError("Invalid update fields", 400);
+  }
+
+  // 4. Validate string fields
+  const stringFields = [
+    "title",
+    "description",
+    "category",
+    "location",
+  ] as const;
+
+  for (const field of stringFields) {
+    const value = data[field];
+
+    if (value !== undefined) {
+      if (typeof value !== "string" || !value.trim()) {
+        throw new AppError(
+          `${field} must be a non-empty string`,
+          400
+        );
+      }
+    }
+  }
+
+  // 5. Validate event date
+  if (data.date !== undefined) {
+    const eventDate = new Date(data.date);
+
+    if (
+      Number.isNaN(eventDate.getTime()) ||
+      eventDate <= new Date()
+    ) {
+      throw new AppError(
+        "Event date must be in the future",
+        400
+      );
+    }
+  }
+
+  // 6. Validate total seats
+  if (data.total_seats !== undefined) {
+    if (
+      !Number.isInteger(data.total_seats) ||
+      data.total_seats <= 0
+    ) {
+      throw new AppError(
+        "Total seats must be a positive integer",
+        400
+      );
+    }
+  }
+
+  // 7. Validate price
+  if (data.price !== undefined) {
+    if (
+      typeof data.price !== "number" ||
+      !Number.isFinite(data.price) ||
+      data.price < 0
+    ) {
+      throw new AppError(
+        "Price must be a non-negative number",
+        400
+      );
+    }
+  }
+
+  // 8. Update event through repository
+  return await updateEvent(id, organizerId, data);
 };

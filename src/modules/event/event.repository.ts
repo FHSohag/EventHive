@@ -1,4 +1,5 @@
 import { pool } from "../../config/db.js";
+import AppError from "../../utils/AppError.js";
 
 
 //Event Creatiion
@@ -94,4 +95,140 @@ export const getEventById = async (id: number) => {
   );
 
   return result.rows[0] ?? null;
+};
+
+export const getEventWithConfirmedBookings = async (id: number) => {
+  const result = await pool.query(
+    `SELECT
+      events.*,
+      COALESCE(
+        SUM(bookings.tickets_booked) FILTER (
+          WHERE bookings.status = 'confirmed'
+        ),
+        0
+      ) AS confirmed_tickets
+    FROM events
+    LEFT JOIN bookings
+      ON events.id = bookings.event_id
+    WHERE events.id = $1
+    GROUP BY events.id`,
+    [id]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+interface UpdateEventData {
+  title?: string;
+  description?: string;
+  category?: string;
+  date?: string;
+  location?: string;
+  total_seats?: number;
+  price?: number;
+};
+
+
+
+export const updateEvent = async (
+  id: number,
+  organizerId: number,
+  data: UpdateEventData
+) => {
+  const client = await pool.connect();
+
+  try {
+    // 1. Start transaction
+    await client.query("BEGIN");
+
+    // 2. Lock the event row
+    const eventResult = await client.query(
+      `SELECT *
+       FROM events
+       WHERE id = $1
+       FOR UPDATE`,
+      [id]
+    );
+
+    const event = eventResult.rows[0];
+
+    // 3. Check whether event exists
+    if (!event) {
+      throw new AppError("Event not found", 404);
+    }
+
+    // 4. Check ownership BEFORE updating
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(
+        "You can only update your own events",
+        403
+      );
+    }
+
+    // 5. Prepare update data
+    const updateData: UpdateEventData & {
+      available_seats?: number;
+    } = { ...data };
+
+    // 6. Recalculate available seats if total seats change
+    if (data.total_seats !== undefined) {
+      const bookingResult = await client.query(
+        `SELECT COALESCE(SUM(tickets_booked), 0) AS confirmed_tickets
+         FROM bookings
+         WHERE event_id = $1
+         AND status = 'confirmed'`,
+        [id]
+      );
+
+      const confirmedTickets = Number(
+        bookingResult.rows[0].confirmed_tickets
+      );
+
+      const availableSeats =
+        data.total_seats - confirmedTickets;
+
+      if (availableSeats < 0) {
+        throw new AppError(
+          "Total seats cannot be less than confirmed tickets",
+          400
+        );
+      }
+
+      updateData.available_seats = availableSeats;
+    }
+
+    // 7. Build dynamic SQL
+    const fields = Object.keys(updateData) as (
+      keyof typeof updateData
+    )[];
+
+    const setClause = fields
+      .map((field, index) => `${field} = $${index + 1}`)
+      .join(", ");
+
+    const values = fields.map(
+      (field) => updateData[field]
+    );
+
+    // 8. Update event
+    const result = await client.query(
+      `UPDATE events
+       SET ${setClause}, updated_at = NOW()
+       WHERE id = $${fields.length + 1}
+       RETURNING *`,
+      [...values, id]
+    );
+
+    // 9. Commit transaction
+    await client.query("COMMIT");
+
+    return result.rows[0];
+
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+
+  } finally {
+    client.release();
+  }
 };

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { createEventService, getAllEventsService, getEventByIdService } from "./event.service.js";
+import { createEventService, getAllEventsService, getEventByIdService, updateEventService } from "./event.service.js";
 import AppError from "../../utils/AppError.js";
 
 export const createEventController = async ( req: Request, res: Response, next: NextFunction ): Promise<void> => {
@@ -48,6 +48,27 @@ export const getEventByIdController = async (req: Request, res: Response, next: 
       success: true,
       message: "Event retrieved successfully",
       data: event,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateEventController = async ( req: Request, res: Response, next: NextFunction ): Promise<void> => {
+  try {
+    const eventId = Number(req.params.id);
+    const organizerId = req.user!.id;
+
+    const updatedEvent = await updateEventService(
+      eventId,
+      req.body ?? {},
+      organizerId
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: updatedEvent,
     });
   } catch (error) {
     next(error);
