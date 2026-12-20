@@ -1,5 +1,5 @@
 import AppError from "../../utils/AppError.js";
-import { createEvent, getAllEvents } from "./event.repository.js";
+import { createEvent, getAllEvents, getEventById } from "./event.repository.js";
 
 interface CreateEventData {
   title: string;
@@ -74,4 +74,36 @@ export const getAllEventsService = async (search?: string) => {
   const searchTerm = search?.trim();
 
   return await getAllEvents(searchTerm || undefined);
+};
+
+export const getEventByIdService = async (id: number) => {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  const event = await getEventById(id);
+
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
+
+  return {
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    date: event.date,
+    location: event.location,
+    total_seats: event.total_seats,
+    available_seats: event.available_seats,
+    price: event.price,
+    organizer_id: event.organizer_id,
+    created_at: event.created_at,
+    updated_at: event.updated_at,
+    organizer: {
+      id: event.organizer_user_id,
+      name: event.organizer_name,
+      email: event.organizer_email,
+    },
+  };
 };
