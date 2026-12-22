@@ -4,7 +4,7 @@ A RESTful backend API for an event management and ticket booking platform. Event
 
 ## Live Deployment
 
-**Live API URL:** `YOUR_DEPLOYED_API_URL`
+**Live API URL:** `https://event-hive-fhs.vercel.app/`
 
 **Base API Path:** `/api/v1`
 
@@ -128,7 +128,7 @@ Replace the example values with the authenticated user's actual information.
 
 # API Documentation
 
-**Base URL:** `YOUR_DEPLOYED_API_URL/api/v1`
+**Base URL:** `https://event-hive-fhs.vercel.app/api/v1`
 
 For local development:
 
