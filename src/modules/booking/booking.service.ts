@@ -1,5 +1,5 @@
 import AppError from "../../utils/AppError.js";
-import { createBooking } from "./booking.repository.js";
+import { createBooking, getUserBookings } from "./booking.repository.js";
 
 interface CreateBookingInput {
   event_id: number;
@@ -37,4 +37,8 @@ export const createBookingService = async (
     user_role: user.role,
     tickets_booked,
   });
+};
+
+export const getUserBookingsService = async (userId: number) => {
+  return await getUserBookings(userId);
 };

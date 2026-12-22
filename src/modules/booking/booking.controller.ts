@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { createBookingService } from "./booking.service.js";
+import { createBookingService, getUserBookingsService } from "./booking.service.js";
 
 export const createBookingController = async (
   req: Request,
@@ -16,6 +16,20 @@ export const createBookingController = async (
       success: true,
       message: "Booking created successfully",
       data: booking,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getUserBookingsController = async ( req: Request, res: Response, next: NextFunction) => {
+  try {
+    const bookings = await getUserBookingsService(req.user!.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: bookings,
     });
   } catch (error) {
     next(error);
