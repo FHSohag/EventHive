@@ -1,0 +1,40 @@
+import AppError from "../../utils/AppError.js";
+import { createBooking } from "./booking.repository.js";
+
+interface CreateBookingInput {
+  event_id: number;
+  tickets_booked: number;
+}
+
+interface UserInfo {
+  id: number;
+  role: "attendee" | "organizer";
+}
+
+export const createBookingService = async (
+  input: CreateBookingInput,
+  user: UserInfo
+) => {
+  const { event_id, tickets_booked } = input;
+
+  if (!Number.isInteger(event_id) || event_id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  if (
+    !Number.isInteger(tickets_booked) ||
+    tickets_booked <= 0
+  ) {
+    throw new AppError(
+      "Tickets booked must be a positive integer",
+      400
+    );
+  }
+
+  return await createBooking({
+    event_id,
+    user_id: user.id,
+    user_role: user.role,
+    tickets_booked,
+  });
+};
