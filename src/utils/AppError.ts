@@ -4,6 +4,7 @@ class AppError extends Error {
 
   constructor(message: string, statusCode: number) {
     super(message);
+    Object.setPrototypeOf(this, AppError.prototype);
 
     this.statusCode = statusCode;
     this.name = "AppError";

@@ -6,9 +6,6 @@ import authRouter from "./modules/auth/auth.route.js";
 import eventRouter from "./modules/event/event.route.js";
 import bookingRouter from "./modules/booking/booking.route.js";
 
-import authMiddleware from "./middleware/auth.middleware.js";
-import authorize from "./middleware/role.middleware.js";
-
 const app = express();
 
 //Global Middleware

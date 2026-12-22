@@ -14,7 +14,7 @@ export const createBookingController = async (
 
     res.status(201).json({
       success: true,
-      message: "Booking created successfully",
+      message: "Tickets booked successfully",
       data: booking,
     });
   } catch (error) {
@@ -44,12 +44,15 @@ export const cancelBookingController = async (
   try {
     const bookingId = Number(req.params.id);
 
-    await cancelBookingService(bookingId, req.user!.id);
+    const booking = await cancelBookingService(
+      bookingId,
+      req.user!.id
+    );
 
     res.status(200).json({
       success: true,
       message: "Booking cancelled successfully",
-      data: null,
+      data: booking,
     });
   } catch (error) {
     next(error);

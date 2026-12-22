@@ -1,3 +1,4 @@
+
 import AppError from "../../utils/AppError.js";
 import { createEvent, getAllEvents, getEventById, updateEvent, deleteEvent } from "./event.repository.js";
 
@@ -52,10 +53,6 @@ export const createEventService = async ( data: CreateEventData, organizerId: nu
     throw new AppError("Invalid event date", 400);
   }
 
-  if (eventDate <= new Date()) {
-    throw new AppError("Event date must be in the future", 400);
-  }
-
   return await createEvent(
     {
       title,
@@ -75,6 +72,7 @@ export const getAllEventsService = async (search?: string) => {
 
   return await getAllEvents(searchTerm || undefined);
 };
+
 
 export const getEventByIdService = async (id: number) => {
   if (!Number.isInteger(id) || id <= 0) {
@@ -98,15 +96,12 @@ export const getEventByIdService = async (id: number) => {
     available_seats: event.available_seats,
     price: event.price,
     organizer_id: event.organizer_id,
+    organizer: event.organizer,
     created_at: event.created_at,
     updated_at: event.updated_at,
-    organizer: {
-      id: event.organizer_user_id,
-      name: event.organizer_name,
-      email: event.organizer_email,
-    },
   };
 };
+
 
 interface UpdateEventInput {
   title?: string;
@@ -117,8 +112,6 @@ interface UpdateEventInput {
   total_seats?: number;
   price?: number;
 }
-
-
 
 export const updateEventService = async (
   id: number,
@@ -179,14 +172,8 @@ export const updateEventService = async (
   if (data.date !== undefined) {
     const eventDate = new Date(data.date);
 
-    if (
-      Number.isNaN(eventDate.getTime()) ||
-      eventDate <= new Date()
-    ) {
-      throw new AppError(
-        "Event date must be in the future",
-        400
-      );
+    if (Number.isNaN(eventDate.getTime())) {
+      throw new AppError("Invalid event date", 400);
     }
   }
 
@@ -220,7 +207,6 @@ export const updateEventService = async (
   // 8. Update event through repository
   return await updateEvent(id, organizerId, data);
 };
-
 
 export const deleteEventService = async (
   id: number,

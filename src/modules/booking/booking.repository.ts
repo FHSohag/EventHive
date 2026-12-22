@@ -109,19 +109,16 @@ export const getUserBookings = async (userId: number) => {
   const result = await pool.query(
     `SELECT
        b.id,
-       b.event_id,
-       b.attendee_id,
-       b.tickets_booked,
-       b.total_price,
-       b.status,
-       b.created_at,
-       b.updated_at,
        json_build_object(
          'id', e.id,
          'title', e.title,
          'date', e.date,
          'location', e.location
-       ) AS event
+       ) AS event,
+       b.tickets_booked,
+       b.total_price,
+       b.status,
+       b.created_at
      FROM bookings b
      INNER JOIN events e ON b.event_id = e.id
      WHERE b.attendee_id = $1
@@ -131,7 +128,6 @@ export const getUserBookings = async (userId: number) => {
 
   return result.rows;
 };
-
 
 
 export const cancelBooking = async (
@@ -205,12 +201,21 @@ export const cancelBooking = async (
       );
     }
 
-    // Cancel the booking.
-    await client.query(
+    // Cancel the booking and return the updated booking.
+    const updatedBookingResult = await client.query(
       `UPDATE bookings
        SET status = 'cancelled',
            updated_at = NOW()
-       WHERE id = $1`,
+       WHERE id = $1
+       RETURNING
+         id,
+         event_id,
+         attendee_id,
+         tickets_booked,
+         total_price,
+         status,
+         created_at,
+         updated_at`,
       [bookingId]
     );
 
@@ -225,7 +230,8 @@ export const cancelBooking = async (
 
     await client.query("COMMIT");
 
-    return null;
+    return updatedBookingResult.rows[0];
+
   } catch (error) {
     try {
       await client.query("ROLLBACK");

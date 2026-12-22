@@ -2,9 +2,9 @@ import jwt from "jsonwebtoken";
 import config from "../../config/env.js";
 import bcrypt from "bcrypt";
 import AppError from "../../utils/AppError.js";
-import { findUserByEmail, createUser, } from "./auth.repository.js";
+import { findUserByEmail, createUser } from "./auth.repository.js";
 
-//SignUp service
+// SignUp service
 interface SignupData {
   name: string;
   email: string;
@@ -44,7 +44,7 @@ export const signup = async (data: SignupData) => {
   return userWithoutPassword;
 };
 
-//Login service
+// Login service
 interface LoginData {
   email: string;
   password: string;
@@ -63,10 +63,7 @@ export const login = async (data: LoginData) => {
     throw new AppError("Invalid email or password", 401);
   }
 
-  const isPasswordCorrect = await bcrypt.compare(
-    password,
-    user.password
-  );
+  const isPasswordCorrect = await bcrypt.compare(password, user.password);
 
   if (!isPasswordCorrect) {
     throw new AppError("Invalid email or password", 401);
@@ -79,14 +76,17 @@ export const login = async (data: LoginData) => {
     },
     config.jwt_secret,
     {
-      expiresIn: "1d",
-    }
+      expiresIn: config.jwt_expires_in,
+    } as jwt.SignOptions,
   );
-
-  const { password: _, ...userWithoutPassword } = user;
 
   return {
     token,
-    user: userWithoutPassword,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
   };
 };

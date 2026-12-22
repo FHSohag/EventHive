@@ -21,7 +21,7 @@ const authMiddleware = ( req: Request, res: Response, next: NextFunction ): void
     const decoded = jwt.verify(token, config.jwt_secret);
 
     if (
-      typeof decoded === "string" || typeof decoded.id !== "number" || !["attendee", "organizer"].includes(decoded.role as string)
+      typeof decoded === "string" || !Number.isInteger(decoded.id) || decoded.id <= 0 || !["attendee", "organizer"].includes(decoded.role as string)
     ) {
       throw new AppError("Invalid token", 401);
     }

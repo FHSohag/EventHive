@@ -84,10 +84,23 @@ export const getAllEvents = async (search?: string) => {
 export const getEventById = async (id: number) => {
   const result = await pool.query(
     `SELECT
-      events.*,
-      users.id AS organizer_user_id,
-      users.name AS organizer_name,
-      users.email AS organizer_email
+      events.id,
+      events.title,
+      events.description,
+      events.category,
+      events.date,
+      events.location,
+      events.total_seats,
+      events.available_seats,
+      events.price,
+      events.organizer_id,
+      json_build_object(
+        'id', users.id,
+        'name', users.name,
+        'email', users.email
+      ) AS organizer,
+      events.created_at,
+      events.updated_at
     FROM events
     JOIN users ON events.organizer_id = users.id
     WHERE events.id = $1`,
