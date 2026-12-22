@@ -131,3 +131,110 @@ export const getUserBookings = async (userId: number) => {
 
   return result.rows;
 };
+
+
+
+export const cancelBooking = async (
+  bookingId: number,
+  userId: number
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Get the event ID associated with the booking.
+    const initialBookingResult = await client.query(
+      `SELECT event_id
+       FROM bookings
+       WHERE id = $1`,
+      [bookingId]
+    );
+
+    const initialBooking = initialBookingResult.rows[0];
+
+    if (!initialBooking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Lock the event first.
+    const eventResult = await client.query(
+      `SELECT *
+       FROM events
+       WHERE id = $1
+       FOR UPDATE`,
+      [initialBooking.event_id]
+    );
+
+    const event = eventResult.rows[0];
+
+    if (!event) {
+      throw new AppError("Event not found", 404);
+    }
+
+    // Lock and recheck the booking.
+    const lockedBookingResult = await client.query(
+      `SELECT *
+       FROM bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId]
+    );
+
+    const booking = lockedBookingResult.rows[0];
+
+    if (!booking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    if (booking.attendee_id !== userId) {
+      throw new AppError(
+        "You are not allowed to cancel this booking",
+        403
+      );
+    }
+
+    if (booking.status === "cancelled") {
+      throw new AppError("Booking already cancelled", 409);
+    }
+
+    if (new Date(event.date) <= new Date()) {
+      throw new AppError(
+        "Cannot cancel booking for a past event",
+        400
+      );
+    }
+
+    // Cancel the booking.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE id = $1`,
+      [bookingId]
+    );
+
+    // Restore available seats.
+    await client.query(
+      `UPDATE events
+       SET available_seats = available_seats + $1,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [booking.tickets_booked, booking.event_id]
+    );
+
+    await client.query("COMMIT");
+
+    return null;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Preserve the original error.
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
+};

@@ -1,5 +1,5 @@
 import AppError from "../../utils/AppError.js";
-import { createBooking, getUserBookings } from "./booking.repository.js";
+import { createBooking, getUserBookings, cancelBooking } from "./booking.repository.js";
 
 interface CreateBookingInput {
   event_id: number;
@@ -41,4 +41,12 @@ export const createBookingService = async (
 
 export const getUserBookingsService = async (userId: number) => {
   return await getUserBookings(userId);
+};
+
+export const cancelBookingService = async ( bookingId: number, userId: number ) => {
+  if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    throw new AppError("Invalid booking ID", 400);
+  }
+
+  return await cancelBooking(bookingId, userId);
 };
