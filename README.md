@@ -600,7 +600,7 @@ Error responses follow this structure:
 
 ## Interview Video
 
-**Interview Video Link:** `YOUR_INTERVIEW_VIDEO_LINK`
+**Interview Video Link:** `https://drive.google.com/drive/folders/1VU2OlGrJtxnOR_ORN7vwDH4Pfq6wy8_C?usp=drive_link`
 
 ---
 
